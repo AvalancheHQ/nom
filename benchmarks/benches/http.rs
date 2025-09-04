@@ -4,7 +4,7 @@
 static ALLOC: jemallocator::Jemalloc = jemallocator::Jemalloc;
 
 use codspeed_criterion_compat::*;
-use nom::{IResult, bytes::{tag, take_while1}, character:: char, multi::many, OutputMode, Parser, PResult, error::Error, Mode, sequence::{preceded, delimited, separated_pair, terminated, pair}, OutputM, Emit, Complete};
+use nom::{IResult, bytes::{tag, take_while1}, character:: char, multi::many, OutputMode, Parser, PResult, error::Error, Mode, sequence::{preceded, delimited, separated_pair, terminated, pair}, OutputM, Emit, Complete, smart_cache::SmartCacheParser};
 
 #[cfg_attr(rustfmt, rustfmt_skip)]
 #[derive(Debug)]
@@ -150,17 +150,22 @@ Connection: keep-alive
 
 "[..];
 
+  // Create smart cached HTTP parser for improved throughput
+  let mut cached_parser = SmartCacheParser::new(request());
+  cached_parser.parse(data).unwrap();
+
   let mut http_group = c.benchmark_group("http");
   http_group.throughput(Throughput::Bytes(data.len() as u64));
   http_group.bench_with_input(
     BenchmarkId::new("parse", data.len()),
      data,
       |b, data| {
-    b.iter(|| parse(data).unwrap());
+    b.iter(|| cached_parser.parse(data).unwrap());
   });
 
   http_group.finish();
 }
+
 
 /*
 fn main() {

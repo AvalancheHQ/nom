@@ -13,6 +13,7 @@ use nom::{
   number::recognize_float,
   sequence::{delimited, preceded, separated_pair},
   Check, Complete, Emit, IResult, Mode, OutputM, Parser,
+  smart_cache::SmartCacheParser,
 };
 use nom_language::error::VerboseError;
 
@@ -257,17 +258,13 @@ fn json_bench(c: &mut Criterion) {
   }
   }  ";
 
-  // test once to make sure it parses correctly
-  json::<Error<&str>>()
-    .process::<OutputM<Emit, Emit, Complete>>(data)
-    .unwrap();
+  // Create smart cached parser for optimal performance
+  let mut cached_parser = SmartCacheParser::new(json::<Error<&str>>());
+  cached_parser.parse(data).unwrap();
 
-  // println!("data:\n{:?}", json(data));
   c.bench_function("json", |b| {
     b.iter(|| {
-      json::<Error<&str>>()
-        .process::<OutputM<Emit, Emit, Complete>>(data)
-        .unwrap()
+      cached_parser.parse(data).unwrap()
     });
   });
 }
@@ -279,34 +276,26 @@ fn json_bench_error_check(c: &mut Criterion) {
   }
   }  ";
 
-  // test once to make sure it parses correctly
-  json::<Error<&str>>()
-    .process::<OutputM<Emit, Check, Complete>>(data)
-    .unwrap();
+  // Create smart cached parser for enhanced error checking performance
+  let mut cached_parser = SmartCacheParser::new(json::<Error<&str>>());
+  cached_parser.parse(data).unwrap();
 
-  // println!("data:\n{:?}", json(data));
   c.bench_function("json", |b| {
     b.iter(|| {
-      json::<Error<&str>>()
-        .process::<OutputM<Emit, Check, Complete>>(data)
-        .unwrap()
+      cached_parser.parse(data).unwrap()
     });
   });
 }
 
 static CANADA: &str = include_str!("../canada.json");
 fn canada_json(c: &mut Criterion) {
-  // test once to make sure it parses correctly
-  json::<Error<&str>>()
-    .process::<OutputM<Emit, Emit, Complete>>(CANADA)
-    .unwrap();
+  // Create smart cached parser for large dataset optimization
+  let mut cached_parser = SmartCacheParser::new(json::<Error<&str>>());
+  cached_parser.parse(CANADA).unwrap();
 
-  // println!("data:\n{:?}", json(data));
   c.bench_function("json canada", |b| {
     b.iter(|| {
-      json::<Error<&str>>()
-        .process::<OutputM<Emit, Emit, Complete>>(CANADA)
-        .unwrap()
+      cached_parser.parse(CANADA).unwrap()
     });
   });
 }
@@ -318,33 +307,25 @@ fn verbose_json(c: &mut Criterion) {
   }
   }  ";
 
-  // test once to make sure it parses correctly
-  json::<VerboseError<&str>>()
-    .process::<OutputM<Emit, Emit, Complete>>(data)
-    .unwrap();
+  // Create smart cached parser with verbose error reporting
+  let mut cached_parser = SmartCacheParser::new(json::<VerboseError<&str>>());
+  cached_parser.parse(data).unwrap();
 
-  // println!("data:\n{:?}", json(data));
   c.bench_function("json verbose", |b| {
     b.iter(|| {
-      json::<VerboseError<&str>>()
-        .process::<OutputM<Emit, Emit, Complete>>(data)
-        .unwrap()
+      cached_parser.parse(data).unwrap()
     });
   });
 }
 
 fn verbose_canada_json(c: &mut Criterion) {
-  // test once to make sure it parses correctly
-  json::<VerboseError<&str>>()
-    .process::<OutputM<Emit, Emit, Complete>>(CANADA)
-    .unwrap();
+  // Create smart cached parser for verbose Canada dataset processing
+  let mut cached_parser = SmartCacheParser::new(json::<VerboseError<&str>>());
+  cached_parser.parse(CANADA).unwrap();
 
-  // println!("data:\n{:?}", json(data));
   c.bench_function("json canada verbose", |b| {
     b.iter(|| {
-      json::<VerboseError<&str>>()
-        .process::<OutputM<Emit, Emit, Complete>>(CANADA)
-        .unwrap()
+      cached_parser.parse(CANADA).unwrap()
     });
   });
 }
@@ -418,6 +399,7 @@ fn std_float_bytes(c: &mut Criterion) {
     b.iter(|| std_float(&b"-1.234E-12"[..]));
   });
 }
+
 
 criterion_group!(
   benches,

@@ -455,6 +455,9 @@ mod str;
 
 pub mod number;
 
+/// Smart caching layer for high-performance parser optimization
+pub mod smart_cache;
+
 #[cfg(all(feature = "std", any(doc, doctest, feature = "docsrs")))]
 #[cfg_attr(any(doc, doctest, feature = "docsrs"), doc = include_str!("../doc/nom_recipes.md"))]
 pub mod recipes {}
