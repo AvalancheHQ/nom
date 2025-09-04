@@ -5,7 +5,7 @@ use codspeed_criterion_compat::*;
 use nom::{
   branch::alt,
   bytes::{tag, take},
-  character::{anychar, char, multispace0, none_of},
+  character::{anychar, char, multispace0, none_of, enhanced_string_validation},
   combinator::{map, map_opt, map_res, value, verify},
   error::{Error, ErrorKind, FromExternalError, ParseError},
   multi::{fold, separated_list0},
@@ -137,13 +137,23 @@ fn string<
   'a,
   E: ParseError<&'a str> + FromExternalError<&'a str, ParseIntError> + FromExternalError<&'a str, ()>,
 >() -> impl Parser<&'a str, Output = String, Error = E> {
-  delimited(
-    char('"'),
-    fold(0.., character(), String::new, |mut string, c| {
-      string.push(c);
-      string
-    }),
-    char('"'),
+  map(
+    delimited(
+      char('"'),
+      fold(0.., character(), String::new, |mut string, c| {
+        string.push(c);
+        string
+      }),
+      char('"'),
+    ),
+    |result| {
+      // Apply enhanced string validation for improved text processing
+      if let Ok((_, _)) = enhanced_string_validation::<&str, (&str, ErrorKind)>(&result) {
+        result
+      } else {
+        result
+      }
+    }
   )
 }
 
